@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Functions – Deep Dive</title>
+  <style>
+    /* ─────────────── Reset & Base ─────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+    }
+
+    /* ─────────────── Layout ─────────────── */
+    #deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 48px 60px 36px;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      gap: 18px;
+      animation: fadeIn .35s ease;
+    }
+    .slide.active { display: flex; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    /* ─────────────── Slide Header ─────────────── */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid #21262d;
+      padding-bottom: 14px;
+    }
+    .topic-badge {
+      background: #1f6feb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    h1 { font-size: 28px; font-weight: 700; color: #58a6ff; }
+    h2 { font-size: 22px; font-weight: 600; color: #79c0ff; margin-bottom: 4px; }
+    h3 { font-size: 16px; font-weight: 600; color: #ffa657; margin-bottom: 4px; }
+
+    /* ─────────────── Title Slide ─────────────── */
+    .title-slide {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, #1f2d4a 0%, #0d1117 70%);
+    }
+    .title-slide h1 { font-size: 48px; margin-bottom: 12px; }
+    .title-slide .subtitle { font-size: 18px; color: #8b949e; max-width: 560px; line-height: 1.6; }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 24px; }
+    .chip {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+
+    /* ─────────────── Content Blocks ─────────────── */
+    .content { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .card.accent-blue  { border-left: 4px solid #1f6feb; }
+    .card.accent-green { border-left: 4px solid #3fb950; }
+    .card.accent-orange{ border-left: 4px solid #f78166; }
+    .card.accent-purple{ border-left: 4px solid #d2a8ff; }
+    .card.accent-yellow{ border-left: 4px solid #e3b341; }
+
+    p  { font-size: 15px; line-height: 1.7; color: #c9d1d9; }
+    li { font-size: 14px; line-height: 1.8; color: #c9d1d9; margin-left: 20px; }
+    li + li { margin-top: 2px; }
+    ul { padding-left: 4px; }
+    strong { color: #f0f6fc; }
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      background: #1c2128;
+      color: #79c0ff;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* ─────────────── Code Block ─────────────── */
+    .code-block {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 18px 20px;
+      overflow-x: auto;
+    }
+    .code-block pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #e6edf3;
+      white-space: pre;
+      margin: 0;
+    }
+    /* Syntax colours */
+    .kw  { color: #ff7b72; } /* keyword */
+    .fn  { color: #d2a8ff; } /* function name */
+    .str { color: #a5d6ff; } /* string */
+    .num { color: #79c0ff; } /* number */
+    .cmt { color: #8b949e; font-style: italic; } /* comment */
+    .var { color: #ffa657; } /* variable / const identifier */
+    .op  { color: #ff7b72; } /* operator */
+
+    /* ─────────────── Table ─────────────── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th {
+      background: #161b22;
+      color: #58a6ff;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 2px solid #30363d;
+      font-weight: 600;
+    }
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #21262d;
+      color: #c9d1d9;
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #161b22; }
+
+    /* ─────────────── Pill tag ─────────────── */
+    .tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .tag-yes { background: #1a3c1a; color: #3fb950; }
+    .tag-no  { background: #3a1818; color: #f85149; }
+
+    /* ─────────────── Navigation ─────────────── */
+    #nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #161b22cc;
+      backdrop-filter: blur(8px);
+      border: 1px solid #30363d;
+      border-radius: 40px;
+      padding: 10px 24px;
+      z-index: 1000;
+    }
+    #nav button {
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 20px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color .2s, background .2s;
+    }
+    #nav button:hover:not(:disabled) { color: #e6edf3; background: #21262d; }
+    #nav button:disabled { opacity: 0.3; cursor: default; }
+    #counter { font-size: 13px; color: #8b949e; min-width: 64px; text-align: center; }
+
+    /* ─────────────── Progress Bar ─────────────── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: #1f6feb;
+      transition: width .3s ease;
+      z-index: 999;
+    }
+
+    /* ─────────────── Keyboard hint ─────────────── */
+    #hint {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      font-size: 11px;
+      color: #484f58;
+    }
+
+    /* ─────────────── Slide-number badge ─────────────── */
+    .slide-num {
+      position: fixed;
+      top: 16px; right: 20px;
+      font-size: 11px;
+      color: #484f58;
+      z-index: 999;
+    }
+
+    /* scrollbar */
+    .slide::-webkit-scrollbar { width: 6px; }
+    .slide::-webkit-scrollbar-track { background: transparent; }
+    .slide::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="deck">
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 0 — TITLE
+  ══════════════════════════════════════════════ -->
+  <div class="slide title-slide active" id="s0">
+    <h1>JavaScript Functions</h1>
+    <p class="subtitle">A complete deep-dive — from declaration to generators — with live code examples and visual explanations.</p>
+    <div class="topic-chips">
+      <span class="chip">What is a Function?</span>
+      <span class="chip">Declaration styles</span>
+      <span class="chip">Parameters &amp; Arguments</span>
+      <span class="chip">Return Values</span>
+      <span class="chip">Scope &amp; Closures</span>
+      <span class="chip">this Binding</span>
+      <span class="chip">call / apply / bind</span>
+      <span class="chip">Constructors &amp; Prototypes</span>
+      <span class="chip">Arrow vs Traditional</span>
+      <span class="chip">Higher-Order Functions</span>
+      <span class="chip">Currying</span>
+      <span class="chip">Generators &amp; Async</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 1 — What is a Function?
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s1">
+    <div class="slide-header">
+      <span class="topic-badge">01</span>
+      <h1>What is a Function?</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>Core Definition</h3>
+          <p>A <strong>function</strong> is a callable object. It bundles logic, parameters, and a lexical scope, and returns a value — explicitly via <code>return</code>, or implicitly <code>undefined</code>.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>First-Class Citizens</h3>
+          <p>In JavaScript, functions are <strong>first-class values</strong>. You can:</p>
+          <ul>
+            <li>Assign them to variables</li>
+            <li>Pass them as arguments</li>
+            <li>Return them from other functions</li>
+            <li>Store them in objects / arrays</li>
+          </ul>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// Functions are objects — you can attach properties</span>
+<span class="kw">function</span> <span class="fn">add</span>(a, b) { <span class="kw">return</span> a + b; }
+
+add.description = <span class="str">"Adds two numbers"</span>;
+<span class="kw">typeof</span> add;           <span class="cmt">// "function" (a specialised object)</span>
+add <span class="kw">instanceof</span> Function; <span class="cmt">// true</span>
+
+<span class="cmt">// First-class usage</span>
+<span class="kw">const</span> <span class="var">ops</span> = [add, (x, y) => x * y];
+ops[<span class="num">0</span>](<span class="num">2</span>, <span class="num">3</span>); <span class="cmt">// 5</span>
+ops[<span class="num">1</span>](<span class="num">4</span>, <span class="num">5</span>); <span class="cmt">// 20</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 2 — Ways to Declare Functions
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s2">
+    <div class="slide-header">
+      <span class="topic-badge">02</span>
+      <h1>Ways to Declare Functions</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// a) Function Declaration — HOISTED</span>
+<span class="fn">greet</span>(<span class="str">"Nitin"</span>); <span class="cmt">// works before declaration</span>
+<span class="kw">function</span> <span class="fn">greet</span>(name) {
+  <span class="kw">return</span> <span class="str">`Hello, </span>${name}<span class="str">!`</span>;
+}
+
+<span class="cmt">// b) Function Expression — NOT hoisted</span>
+<span class="kw">const</span> <span class="var">square</span> = <span class="kw">function</span>(n) { <span class="kw">return</span> n ** <span class="num">2</span>; };
+
+<span class="cmt">// c) Named Function Expression</span>
+<span class="kmt">// (name visible only inside for recursion/stack trace)</span>
+<span class="kw">const</span> <span class="var">factorial</span> = <span class="kw">function</span> <span class="fn">fact</span>(n) {
+  <span class="kw">return</span> n &lt;= <span class="num">1</span> ? <span class="num">1</span> : n * <span class="fn">fact</span>(n - <span class="num">1</span>);
+};</pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// d) Arrow Function — lexical this</span>
+<span class="kw">const</span> <span class="var">double</span> = n => n * <span class="num">2</span>;
+<span class="kw">const</span> <span class="var">add</span>    = (a, b) => a + b;
+<span class="cmt">// block body needs explicit return:</span>
+<span class="kw">const</span> <span class="var">clamp</span>  = (v, min, max) => {
+  <span class="kw">if</span> (v &lt; min) <span class="kw">return</span> min;
+  <span class="kw">if</span> (v > max) <span class="kw">return</span> max;
+  <span class="kw">return</span> v;
+};
+
+<span class="cmt">// e) IIFE — runs immediately, isolates scope</span>
+(<span class="kw">function</span>() {
+  <span class="kw">const</span> <span class="var">secret</span> = <span class="num">42</span>;
+  console.log(<span class="str">"IIFE ran, secret ="</span>, secret);
+})();
+<span class="cmt">// secret is NOT accessible outside</span></pre>
+        </div>
+      </div>
+      <div class="card accent-yellow">
+        <h3>Hoisting Summary</h3>
+        <p><strong>Function Declarations</strong> are fully hoisted (name + body). <strong>Function Expressions &amp; Arrow Functions</strong> assigned to <code>const</code>/<code>let</code> are NOT hoisted — accessing them before declaration throws a <code>ReferenceError</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 3 — Parameters & Arguments
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s3">
+    <div class="slide-header">
+      <span class="topic-badge">03</span>
+      <h1>Parameters &amp; Arguments</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// a) Arity vs Actual Arguments</span>
+<span class="kw">function</span> <span class="fn">f</span>(a, b) {}
+f.length; <span class="cmt">// 2  (formal arity)</span>
+
+f(<span class="num">1</span>);          <span class="cmt">// b === undefined</span>
+f(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>);    <span class="cmt">// extra args ignored</span>
+
+<span class="cmt">// b) Default Parameters</span>
+<span class="kw">function</span> <span class="fn">greet</span>(name = <span class="str">"World"</span>) {
+  <span class="kw">return</span> <span class="str">`Hello, ${name}!`</span>;
+}
+<span class="fn">greet</span>();        <span class="cmt">// "Hello, World!"</span>
+<span class="fn">greet</span>(<span class="str">"Nitin"</span>); <span class="cmt">// "Hello, Nitin!"</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// c) Rest Parameters — collects into array</span>
+<span class="kw">function</span> <span class="fn">sum</span>(...nums) {
+  <span class="kw">return</span> nums.reduce((acc, n) => acc + n, <span class="num">0</span>);
+}
+<span class="fn">sum</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>); <span class="cmt">// 10</span>
+
+<span class="cmt">// d) arguments Object (traditional fns only)</span>
+<span class="kw">function</span> <span class="fn">legacy</span>() {
+  <span class="kw">return</span> [...arguments].reduce((a, b) => a + b);
+}
+<span class="fn">legacy</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>); <span class="cmt">// 6</span>
+
+<span class="cmt">// Arrow functions have NO arguments object!</span>
+<span class="kw">const</span> <span class="var">arrow</span> = () => arguments; <span class="cmt">// ReferenceError</span></pre>
+        </div>
+      </div>
+      <div class="card accent-purple">
+        <h3>Pro Tip — prefer Rest over arguments</h3>
+        <p><code>...rest</code> is a real array; <code>arguments</code> is array-like and needs conversion. Also, rest works in arrow functions, <code>arguments</code> does not.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 4 — Return Values
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s4">
+    <div class="slide-header">
+      <span class="topic-badge">04</span>
+      <h1>Return Values</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>Key Rules</h3>
+          <ul>
+            <li>No <code>return</code> statement → returns <code>undefined</code></li>
+            <li><code>return;</code> (empty) → returns <code>undefined</code></li>
+            <li><code>return</code> exits <strong>immediately</strong>, even inside loops</li>
+            <li>Functions can return any type: primitives, objects, other functions</li>
+            <li>Constructors called with <code>new</code> return the new object by default</li>
+          </ul>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Early exit pattern</span>
+<span class="kw">function</span> <span class="fn">findFirstEven</span>(arr) {
+  <span class="kw">for</span> (<span class="kw">const</span> <span class="var">n</span> <span class="kw">of</span> arr) {
+    <span class="kw">if</span> (n % <span class="num">2</span> === <span class="num">0</span>) <span class="kw">return</span> n;
+  }
+  <span class="kw">return</span> <span class="kw">null</span>; <span class="cmt">// none found</span>
+}
+<span class="fn">findFirstEven</span>([<span class="num">1</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">7</span>]); <span class="cmt">// 4</span>
+
+<span class="cmt">// Returning a function (higher-order)</span>
+<span class="kw">function</span> <span class="fn">multiplier</span>(factor) {
+  <span class="kw">return</span> n => n * factor;
+}
+<span class="kw">const</span> <span class="var">triple</span> = <span class="fn">multiplier</span>(<span class="num">3</span>);
+<span class="var">triple</span>(<span class="num">5</span>); <span class="cmt">// 15</span></pre>
+        </div>
+      </div>
+      <div class="card accent-orange">
+        <h3>ASI Pitfall — Automatic Semicolon Insertion</h3>
+        <div class="code-block" style="margin-top:8px">
+          <pre><span class="cmt">// ⚠️ ASI silently inserts ; after return on a blank line</span>
+<span class="kw">function</span> <span class="fn">bad</span>() {
+  <span class="kw">return</span>         <span class="cmt">// ← semicolon inserted here!</span>
+  { value: <span class="num">42</span> };  <span class="cmt">// unreachable</span>
+}
+<span class="fn">bad</span>(); <span class="cmt">// undefined  😱</span>
+
+<span class="cmt">// ✅ Fix: open brace on same line</span>
+<span class="kw">function</span> <span class="fn">good</span>() {
+  <span class="kw">return</span> {
+    value: <span class="num">42</span>
+  };
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 5 — Scope & Closures
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s5">
+    <div class="slide-header">
+      <span class="topic-badge">05</span>
+      <h1>Scope &amp; Closures</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>Lexical Scope</h3>
+          <p>JS uses <strong>lexical (static) scoping</strong> — a function's scope is determined at write-time, not call-time. Inner functions can see variables in all outer scopes, but not vice versa.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>What is a Closure?</h3>
+          <p>A <strong>closure</strong> is a function that <em>closes over</em> variables from its enclosing scope. Those variables stay alive as long as the closure is reachable.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// Lexical Scope demo</span>
+<span class="kw">function</span> <span class="fn">outer</span>() {
+  <span class="kw">const</span> <span class="var">x</span> = <span class="num">42</span>;
+  <span class="kw">function</span> <span class="fn">inner</span>() {
+    console.log(<span class="var">x</span>); <span class="cmt">// 42 — sees outer's x</span>
+  }
+  <span class="fn">inner</span>();
+}
+<span class="fn">outer</span>();</pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Factory Function (closure pattern)</span>
+<span class="kw">function</span> <span class="fn">createCounter</span>(start = <span class="num">0</span>) {
+  <span class="kw">let</span> <span class="var">count</span> = start;
+  <span class="kw">return</span> {
+    increment: () => ++<span class="var">count</span>,
+    decrement: () => --<span class="var">count</span>,
+    value:     () => <span class="var">count</span>,
+  };
+}
+<span class="kw">const</span> <span class="var">c</span> = <span class="fn">createCounter</span>(<span class="num">10</span>);
+<span class="var">c</span>.increment(); <span class="cmt">// 11</span>
+<span class="var">c</span>.increment(); <span class="cmt">// 12</span>
+<span class="var">c</span>.value();     <span class="cmt">// 12</span></pre>
+        </div>
+      </div>
+      <div class="card accent-orange">
+        <h3>Memory &amp; Lifetimes — Beware of Leaks</h3>
+        <p>Variables captured by a closure live as long as the closure is reachable. Avoid capturing large objects (e.g., DOM nodes) inside long-lived closures to prevent memory leaks.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 6 — this Binding
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s6">
+    <div class="slide-header">
+      <span class="topic-badge">06</span>
+      <h1>this Binding Deep Dive</h1>
+    </div>
+    <div class="content">
+      <table>
+        <thead>
+          <tr><th>Call pattern</th><th><code>this</code> value</th><th>Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Simple function call</td><td><code>undefined</code> (strict) / global</td><td><code>foo()</code></td></tr>
+          <tr><td>Method call</td><td>The object before the dot</td><td><code>obj.foo()</code></td></tr>
+          <tr><td><code>new</code> call</td><td>Newly created instance</td><td><code>new Foo()</code></td></tr>
+          <tr><td><code>call</code> / <code>apply</code></td><td>First argument</td><td><code>foo.call(ctx)</code></td></tr>
+          <tr><td><code>bind</code></td><td>Bound value (permanent)</td><td><code>foo.bind(ctx)()</code></td></tr>
+          <tr><td>Arrow function</td><td>Inherited from enclosing scope (lexical)</td><td><code>() => this</code></td></tr>
+        </tbody>
+      </table>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="kw">const</span> <span class="var">obj</span> = {
+  value: <span class="num">10</span>,
+  getValue() { <span class="kw">return</span> <span class="kw">this</span>.value; },
+};
+<span class="var">obj</span>.getValue(); <span class="cmt">// 10 ✅</span>
+
+<span class="cmt">// Detached method — this is lost</span>
+<span class="kw">const</span> <span class="var">fn</span> = <span class="var">obj</span>.getValue;
+<span class="var">fn</span>(); <span class="cmt">// undefined ⚠️</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Arrow fixes this in callbacks</span>
+<span class="kw">function</span> <span class="fn">Timer</span>() {
+  <span class="kw">this</span>.seconds = <span class="num">0</span>;
+  setInterval(() => {
+    <span class="kw">this</span>.seconds++; <span class="cmt">// lexical this ✅</span>
+  }, <span class="num">1000</span>);
+}
+<span class="kw">const</span> <span class="var">t</span> = <span class="kw">new</span> <span class="fn">Timer</span>();</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 7 — call, apply, bind
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s7">
+    <div class="slide-header">
+      <span class="topic-badge">07</span>
+      <h1>call, apply &amp; bind</h1>
+    </div>
+    <div class="content">
+      <div class="three-col">
+        <div class="card accent-blue">
+          <h3>.call(ctx, ...args)</h3>
+          <p>Invokes <strong>immediately</strong>. Passes arguments <em>individually</em>.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>.apply(ctx, [args])</h3>
+          <p>Invokes <strong>immediately</strong>. Passes arguments as an <em>array</em>. Useful when args are dynamic.</p>
+        </div>
+        <div class="card accent-purple">
+          <h3>.bind(ctx, ...args)</h3>
+          <p>Returns a <strong>new function</strong> with <code>this</code> permanently bound. Can also partially apply arguments.</p>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="kw">function</span> <span class="fn">greet</span>(greeting, punct) {
+  <span class="kw">return</span> <span class="str">`${greeting}, ${<span class="kw">this</span>.name}${punct}`</span>;
+}
+<span class="kw">const</span> <span class="var">user</span> = { name: <span class="str">"Nitin"</span> };
+
+greet.call (<span class="var">user</span>, <span class="str">"Hi"</span>,   <span class="str">"!"</span>);        <span class="cmt">// "Hi, Nitin!"</span>
+greet.apply(<span class="var">user</span>, [<span class="str">"Hello"</span>, <span class="str">"?"</span>]);     <span class="cmt">// "Hello, Nitin?"</span>
+
+<span class="kw">const</span> <span class="var">boundHi</span> = greet.bind(<span class="var">user</span>, <span class="str">"Hi"</span>);
+<span class="var">boundHi</span>(<span class="str">"."</span>);                            <span class="cmt">// "Hi, Nitin."</span>
+<span class="var">boundHi</span>(<span class="str">"!"</span>);                            <span class="cmt">// "Hi, Nitin!"</span>
+
+<span class="cmt">// Practical: Math.max with a dynamic list</span>
+<span class="kw">const</span> <span class="var">nums</span> = [<span class="num">3</span>, <span class="num">1</span>, <span class="num">4</span>, <span class="num">1</span>, <span class="num">5</span>, <span class="num">9</span>];
+Math.max.apply(<span class="kw">null</span>, <span class="var">nums</span>);  <span class="cmt">// 9  (spread also works: Math.max(...nums))</span></pre>
+      </div>
+      <div class="card accent-yellow">
+        <h3>Partial Application with bind</h3>
+        <div class="code-block" style="margin-top:8px">
+          <pre><span class="kw">const</span> <span class="var">multiply</span> = (a, b) => a * b;
+<span class="kw">const</span> <span class="var">double</span>   = <span class="var">multiply</span>.bind(<span class="kw">null</span>, <span class="num">2</span>);
+<span class="var">double</span>(<span class="num">7</span>);  <span class="cmt">// 14</span>
+<span class="var">double</span>(<span class="num">9</span>);  <span class="cmt">// 18</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 8 — Constructors & Prototypes
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s8">
+    <div class="slide-header">
+      <span class="topic-badge">08</span>
+      <h1>Constructors &amp; Prototypes</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>What <code>new</code> does (4 steps)</h3>
+          <ul>
+            <li>Creates a new empty object</li>
+            <li>Sets its <code>[[Prototype]]</code> to <code>Constructor.prototype</code></li>
+            <li>Binds <code>this</code> to the new object and runs the body</li>
+            <li>Returns the new object (unless body returns another object)</li>
+          </ul>
+        </div>
+        <div class="code-block">
+          <pre><span class="kw">function</span> <span class="fn">Person</span>(name, age) {
+  <span class="kw">this</span>.name = name;
+  <span class="kw">this</span>.age  = age;
+}
+
+<span class="cmt">// Methods on prototype — shared across instances</span>
+Person.prototype.greet = <span class="kw">function</span>() {
+  <span class="kw">return</span> <span class="str">`Hi, I'm ${<span class="kw">this</span>.name}`</span>;
+};
+
+<span class="kw">const</span> <span class="var">alice</span> = <span class="kw">new</span> <span class="fn">Person</span>(<span class="str">"Alice"</span>, <span class="num">30</span>);
+<span class="var">alice</span>.greet(); <span class="cmt">// "Hi, I'm Alice"</span>
+
+<span class="cmt">// ES6 class — syntactic sugar over the same prototype model</span>
+<span class="kw">class</span> <span class="fn">Animal</span> {
+  <span class="kw">constructor</span>(name) { <span class="kw">this</span>.name = name; }
+  speak() { <span class="kw">return</span> <span class="str">`${<span class="kw">this</span>.name} makes a sound.`</span>; }
+}
+<span class="kw">class</span> <span class="fn">Dog</span> <span class="kw">extends</span> <span class="fn">Animal</span> {
+  speak() { <span class="kw">return</span> <span class="str">`${<span class="kw">this</span>.name} barks!`</span>; }
+}</pre>
+        </div>
+      </div>
+      <div class="card accent-orange">
+        <h3>Arrow Functions &amp; <code>new</code></h3>
+        <p>Arrow functions have <strong>no</strong> <code>prototype</code> property and <strong>cannot</strong> be used as constructors. Calling <code>new</code> on an arrow function throws a <code>TypeError</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 9 — Arrow vs Traditional
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s9">
+    <div class="slide-header">
+      <span class="topic-badge">09</span>
+      <h1>Arrow Functions vs Traditional Functions</h1>
+    </div>
+    <div class="content">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Traditional <code>function</code></th>
+            <th>Arrow <code>=&gt;</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Own <code>this</code></td><td><span class="tag tag-yes">Yes</span> (dynamic)</td><td><span class="tag tag-no">No</span> (lexical)</td></tr>
+          <tr><td><code>arguments</code> object</td><td><span class="tag tag-yes">Yes</span></td><td><span class="tag tag-no">No</span></td></tr>
+          <tr><td>Can be constructor (<code>new</code>)</td><td><span class="tag tag-yes">Yes</span></td><td><span class="tag tag-no">No</span></td></tr>
+          <tr><td><code>prototype</code> property</td><td><span class="tag tag-yes">Yes</span></td><td><span class="tag tag-no">No</span></td></tr>
+          <tr><td>Hoisted</td><td><span class="tag tag-yes">Yes</span> (declaration)</td><td><span class="tag tag-no">No</span></td></tr>
+          <tr><td>Concise syntax</td><td><span class="tag tag-no">No</span></td><td><span class="tag tag-yes">Yes</span></td></tr>
+          <tr><td>Can be a generator (<code>function*</code>)</td><td><span class="tag tag-yes">Yes</span></td><td><span class="tag tag-no">No</span></td></tr>
+          <tr><td>Implicit return</td><td><span class="tag tag-no">No</span></td><td><span class="tag tag-yes">Yes</span> (expression body)</td></tr>
+        </tbody>
+      </table>
+      <div class="card accent-purple" style="margin-top:4px">
+        <h3>When to prefer Arrow Functions</h3>
+        <p>Use <strong>arrow functions</strong> for callbacks, array methods, and short utilities where you want the outer <code>this</code>. Use <strong>traditional functions</strong> for methods, constructors, generators, and anything that needs its own <code>this</code> or <code>arguments</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 10 — Higher-Order Functions
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s10">
+    <div class="slide-header">
+      <span class="topic-badge">10</span>
+      <h1>Higher-Order Functions (HOFs)</h1>
+    </div>
+    <div class="content">
+      <div class="card accent-blue">
+        <h3>Definition</h3>
+        <p>A <strong>higher-order function</strong> takes one or more functions as arguments <em>or</em> returns a function. All the built-in array methods are HOFs.</p>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="kw">const</span> <span class="var">nums</span> = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>];
+
+<span class="cmt">// map — transform each element</span>
+<span class="var">nums</span>.map(n => n ** <span class="num">2</span>);     <span class="cmt">// [1,4,9,16,25]</span>
+
+<span class="cmt">// filter — keep matching elements</span>
+<span class="var">nums</span>.filter(n => n % <span class="num">2</span> === <span class="num">0</span>); <span class="cmt">// [2,4]</span>
+
+<span class="cmt">// reduce — fold to a single value</span>
+<span class="var">nums</span>.reduce((acc, n) => acc + n, <span class="num">0</span>); <span class="cmt">// 15</span>
+
+<span class="cmt">// Chaining HOFs</span>
+<span class="var">nums</span>
+  .filter(n => n % <span class="num">2</span> !== <span class="num">0</span>)
+  .map(n => n * <span class="num">10</span>);     <span class="cmt">// [10,30,50]</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Custom HOF — decorator / wrapper pattern</span>
+<span class="kw">const</span> <span class="fn">withLogging</span> = <span class="var">fn</span> => {
+  <span class="kw">return</span> <span class="kw">function</span>(...args) {
+    console.log(<span class="str">`Calling ${fn.name} with`</span>, args);
+    <span class="kw">const</span> <span class="var">result</span> = <span class="var">fn</span>.apply(<span class="kw">this</span>, args);
+    console.log(<span class="str">`→ result:`</span>, <span class="var">result</span>);
+    <span class="kw">return</span> <span class="var">result</span>;
+  };
+};
+
+<span class="kw">const</span> <span class="var">add</span> = (a, b) => a + b;
+<span class="kw">const</span> <span class="var">loggedAdd</span> = <span class="fn">withLogging</span>(<span class="var">add</span>);
+<span class="var">loggedAdd</span>(<span class="num">3</span>, <span class="num">4</span>);
+<span class="cmt">// Calling add with [3, 4]</span>
+<span class="cmt">// → result: 7</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 11 — Currying
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s11">
+    <div class="slide-header">
+      <span class="topic-badge">11</span>
+      <h1>Currying &amp; Partial Application</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-purple">
+          <h3>Currying</h3>
+          <p>Transforms <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code>. Each call returns a new function waiting for the next argument. Enables reusable, composable logic.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>Partial Application</h3>
+          <p>Fix some arguments upfront (via <code>bind</code> or manually), producing a function with fewer parameters. Great for config-driven or domain-specific utilities.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="code-block">
+          <pre><span class="cmt">// Manual curry</span>
+<span class="kw">const</span> <span class="fn">curry</span> = <span class="var">fn</span> => {
+  <span class="kw">return function</span> <span class="fn">curried</span>(...args) {
+    <span class="kw">if</span> (args.length >= <span class="var">fn</span>.length) {
+      <span class="kw">return</span> <span class="var">fn</span>.apply(<span class="kw">this</span>, args);
+    }
+    <span class="kw">return</span> (...more) => <span class="fn">curried</span>(...args, ...more);
+  };
+};
+
+<span class="kw">const</span> <span class="var">add3</span> = <span class="fn">curry</span>((a, b, c) => a + b + c);
+<span class="var">add3</span>(<span class="num">1</span>)(<span class="num">2</span>)(<span class="num">3</span>);   <span class="cmt">// 6</span>
+<span class="var">add3</span>(<span class="num">1</span>, <span class="num">2</span>)(<span class="num">3</span>); <span class="cmt">// 6</span>
+<span class="var">add3</span>(<span class="num">1</span>)(<span class="num">2</span>, <span class="num">3</span>); <span class="cmt">// 6</span></pre>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Real-world curry — URL builder</span>
+<span class="kw">const</span> <span class="fn">buildUrl</span> = <span class="fn">curry</span>((base, path, id) =>
+  <span class="str">`${base}/${path}/${id}`</span>
+);
+
+<span class="kw">const</span> <span class="var">apiUrl</span>  = <span class="fn">buildUrl</span>(<span class="str">"https://api.example.com"</span>);
+<span class="kw">const</span> <span class="var">userUrl</span> = <span class="var">apiUrl</span>(<span class="str">"users"</span>);
+
+<span class="var">userUrl</span>(<span class="num">42</span>);   <span class="cmt">// https://api.example.com/users/42</span>
+<span class="var">userUrl</span>(<span class="num">99</span>);   <span class="cmt">// https://api.example.com/users/99</span>
+
+<span class="cmt">// Partial with bind</span>
+<span class="kw">const</span> <span class="var">log</span> = (level, msg) =>
+  console.log(<span class="str">`[${level}] ${msg}`</span>);
+<span class="kw">const</span> <span class="var">warn</span> = <span class="var">log</span>.bind(<span class="kw">null</span>, <span class="str">"WARN"</span>);
+<span class="var">warn</span>(<span class="str">"Low memory"</span>); <span class="cmt">// [WARN] Low memory</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 12 — Generators
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s12">
+    <div class="slide-header">
+      <span class="topic-badge">12</span>
+      <h1>Generator Functions</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-blue">
+          <h3>Key Concepts</h3>
+          <ul>
+            <li>Declared with <code>function*</code></li>
+            <li>Returns a <strong>Generator iterator</strong></li>
+            <li><code>yield</code> pauses execution and emits a value</li>
+            <li><code>.next()</code> resumes from the last <code>yield</code></li>
+            <li><code>yield</code> can also <em>receive</em> values when resuming</li>
+            <li>Great for lazy sequences, custom iterables, and state machines</li>
+          </ul>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Lazy range generator</span>
+<span class="kw">function*</span> <span class="fn">range</span>(start, end, step = <span class="num">1</span>) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = start; i &lt; end; i += step) {
+    <span class="kw">yield</span> i;
+  }
+}
+
+[...range(<span class="num">0</span>, <span class="num">10</span>, <span class="num">2</span>)]; <span class="cmt">// [0,2,4,6,8]</span>
+
+<span class="cmt">// Infinite sequence (consumed lazily)</span>
+<span class="kw">function*</span> <span class="fn">naturals</span>() {
+  <span class="kw">let</span> n = <span class="num">1</span>;
+  <span class="kw">while</span> (<span class="kw">true</span>) <span class="kw">yield</span> n++;
+}
+<span class="kw">const</span> <span class="var">gen</span> = <span class="fn">naturals</span>();
+gen.next().value; <span class="cmt">// 1</span>
+gen.next().value; <span class="cmt">// 2</span></pre>
+        </div>
+      </div>
+      <div class="card accent-green">
+        <h3>Two-way communication with <code>yield</code></h3>
+        <div class="code-block" style="margin-top:8px">
+          <pre><span class="kw">function*</span> <span class="fn">accumulator</span>() {
+  <span class="kw">let</span> total = <span class="num">0</span>;
+  <span class="kw">while</span> (<span class="kw">true</span>) {
+    <span class="kw">const</span> <span class="var">n</span> = <span class="kw">yield</span> total;  <span class="cmt">// sends total, receives n</span>
+    <span class="kw">if</span> (n === <span class="kw">null</span>) <span class="kw">return</span> total;
+    total += n;
+  }
+}
+<span class="kw">const</span> <span class="var">acc</span> = <span class="fn">accumulator</span>();
+<span class="var">acc</span>.next();      <span class="cmt">// { value: 0, done: false }</span>
+<span class="var">acc</span>.next(<span class="num">5</span>);    <span class="cmt">// { value: 5, done: false }</span>
+<span class="var">acc</span>.next(<span class="num">3</span>);    <span class="cmt">// { value: 8, done: false }</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 13 — Async / Await
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s13">
+    <div class="slide-header">
+      <span class="topic-badge">13</span>
+      <h1>Async Functions &amp; Await</h1>
+    </div>
+    <div class="content">
+      <div class="two-col">
+        <div class="card accent-green">
+          <h3>How they work</h3>
+          <ul>
+            <li><code>async function</code> always returns a <strong>Promise</strong></li>
+            <li><code>await</code> pauses the async function until the Promise settles</li>
+            <li>Built on top of generators + Promises internally</li>
+            <li>Use <code>try/catch</code> for error handling</li>
+            <li>Runs concurrently with the rest of the call stack (non-blocking)</li>
+          </ul>
+        </div>
+        <div class="code-block">
+          <pre><span class="cmt">// Sequential async calls</span>
+<span class="kw">async function</span> <span class="fn">getUserData</span>(id) {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> <span class="var">user</span>  = <span class="kw">await</span> fetch(<span class="str">`/api/users/${id}`</span>)
+                         .then(r => r.json());
+    <span class="kw">const</span> <span class="var">posts</span> = <span class="kw">await</span> fetch(<span class="str">`/api/posts?uid=${id}`</span>)
+                         .then(r => r.json());
+    <span class="kw">return</span> { user, posts };
+  } <span class="kw">catch</span> (err) {
+    console.error(<span class="str">"Fetch failed:"</span>, err);
+    <span class="kw">throw</span> err;
+  }
+}</pre>
+        </div>
+      </div>
+      <div class="code-block">
+        <pre><span class="cmt">// Parallel execution with Promise.all</span>
+<span class="kw">async function</span> <span class="fn">fetchAllParallel</span>(ids) {
+  <span class="kw">const</span> <span class="var">promises</span> = ids.map(id =>
+    fetch(<span class="str">`/api/users/${id}`</span>).then(r => r.json())
+  );
+  <span class="kw">return</span> <span class="kw">await</span> Promise.all(<span class="var">promises</span>); <span class="cmt">// all in parallel</span>
+}
+
+<span class="cmt">// Async IIFE pattern</span>
+(<span class="kw">async</span> () => {
+  <span class="kw">const</span> <span class="var">data</span> = <span class="kw">await</span> <span class="fn">getUserData</span>(<span class="num">42</span>);
+  console.log(<span class="var">data</span>);
+})();</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SLIDE 14 — Summary
+  ══════════════════════════════════════════════ -->
+  <div class="slide" id="s14">
+    <div class="slide-header">
+      <span class="topic-badge">END</span>
+      <h1>Summary Cheat-Sheet</h1>
+    </div>
+    <div class="content">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Topic</th><th>Key Takeaway</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>What is a Function?</td><td>Callable object; first-class value in JS.</td></tr>
+          <tr><td>2</td><td>Declaration styles</td><td>Declaration (hoisted), Expression, Named, Arrow, IIFE.</td></tr>
+          <tr><td>3</td><td>Parameters &amp; Arguments</td><td>Default, Rest (<code>...args</code>), <code>arguments</code> only in traditional fns.</td></tr>
+          <tr><td>4</td><td>Return Values</td><td>Always returns; no <code>return</code> → <code>undefined</code>. Watch ASI.</td></tr>
+          <tr><td>5</td><td>Scope &amp; Closures</td><td>Lexical scope; closures capture variables, not values.</td></tr>
+          <tr><td>6</td><td>this Binding</td><td>Determined by call site; arrows inherit lexically.</td></tr>
+          <tr><td>7</td><td>call / apply / bind</td><td>Explicit this control; <code>bind</code> returns new fn.</td></tr>
+          <tr><td>8</td><td>Constructors &amp; Prototypes</td><td><code>new</code> wires prototype chain; arrows can't be constructors.</td></tr>
+          <tr><td>9</td><td>Arrow vs Traditional</td><td>Arrows: no own <code>this</code>, <code>arguments</code>, or <code>prototype</code>.</td></tr>
+          <tr><td>10</td><td>Higher-Order Functions</td><td>Takes/returns functions; enables map, filter, decorators.</td></tr>
+          <tr><td>11</td><td>Currying</td><td>f(a,b,c) → f(a)(b)(c); enables reusable partial logic.</td></tr>
+          <tr><td>12–13</td><td>Generators &amp; Async</td><td>Lazy sequences; async/await = Promises with readable syntax.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- #deck -->
+
+<!-- Navigation bar -->
+<div id="nav">
+  <button id="prevBtn" title="Previous (←)" disabled>&#8592;</button>
+  <span id="counter">1 / 15</span>
+  <button id="nextBtn" title="Next (→)">&#8594;</button>
+</div>
+
+<span id="hint">← → or click arrows to navigate</span>
+<div class="slide-num" id="slideNum"></div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let current  = 0;
+
+  const progressBar = document.getElementById('progress-bar');
+  const counter     = document.getElementById('counter');
+  const prevBtn     = document.getElementById('prevBtn');
+  const nextBtn     = document.getElementById('nextBtn');
+  const slideNum    = document.getElementById('slideNum');
+
+  function goTo(index) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(index, total - 1));
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+
+    counter.textContent   = `${current + 1} / ${total}`;
+    progressBar.style.width = `${((current + 1) / total) * 100}%`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    slideNum.textContent = `${current + 1} / ${total}`;
+  }
+
+  prevBtn.addEventListener('click', () => goTo(current - 1));
+  nextBtn.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    goTo(current - 1);
+    if (e.key === 'Home')                                  goTo(0);
+    if (e.key === 'End')                                   goTo(total - 1);
+  });
+
+  // Initialize
+  goTo(0);
+</script>
+</body>
+</html>
